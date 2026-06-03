@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+         margin: 0;
+        }
+    </style>
+</head>
+<body class="bg-slate-200 h-screen pt-20">
+    <div class="max-w-2xl mx-auto bg-white border border-slate-200 shadow-lg rounded-lg px-5">
+        <h1 class="text-center text-2xl font-bold mt-5">Add New Product Details</h1>
+        <form id="form" class="p-10 space-y-9">
+            <input type="text" id="name" class="error-input w-full p-3 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600" placeholder="Enter product name">
+            <p id="name-error" class="error-msg hidden text-red-500 text-xl font-bold pl-4"></p>
+            <input type="number" id="price" class="error-input w-full p-3 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600" placeholder="Enter product price">
+            <p id="price-error" class="error-msg hidden text-red-500 text-xl font-bold pl-4"></p>
+            <button type="submit" id="addBtn" class="bg-black text-white rounded-lg w-full px-5 py-3">Add</button>
+        </form>
+        <div id="productList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+        </div>
+    </div>
+    <script>
+        const form=document.getElementById("form")
+        let products=[];
+        let count=1;
+        form.addEventListener("submit",(e)=>{
+            e.preventDefault();
+            clearErrors();
+            const inputName=document.getElementById("name")
+            const inputPrice=document.getElementById("price")
+            const name=inputName.value.trim();
+            const price=inputPrice.value.trim();
+            let valid=true;
+            if(!name){
+                showError("name-error","Product name is required!!")
+                valid=false;
+            }
+            if(price===""|| price<=0){
+                showError("price-error","Product price is invalid!!")
+                valid=false;
+            }
+            if(!valid)return;
+            products.push({
+                id:count,
+                name:name,
+                price:Number(price)
+            })
+            count++;
+            form.reset();
+            console.log("Data submitted!!");
+            renderProduct();
+            inputName.focus()
+        })
+        const productList=document.getElementById("productList")
+        function renderProduct(){
+            productList.innerHTML="";
+            products.forEach(p=>{
+                const productCard=document.createElement("div")
+                productCard.className="bg-white border border-red-200 shadow-lg rounded-lg p-3 mb-10";
+                productCard.innerHTML=`
+                <h1 class="text-2xl font-bold">${p.name}</h1>
+                <h1 class="text-slate-500 text-sm mt-5 mb-5">$${p.price}</h1>
+                <button data-id="${p.id}" class="delete-btn px-4 py-2 rounded-lg bg-red-200 text-red-700 hover:bg-red-400">Delete</button>
+                `;
+                productList.appendChild(productCard)
+            }) 
+        }
+        renderProduct();
+
+        function showError(id,msg){
+            const errorid=document.getElementById(id)
+            errorid.textContent=msg;
+            errorid.classList.remove("hidden")
+            const input=errorid.previousElementSibling;
+            input.classList.add("border-red-400","focus:ring-red-500")
+        }
+        function clearErrors(msg){
+            const errors=document.querySelectorAll(".error-msg")
+            const eInputs=document.querySelectorAll(".error-input")
+            errors.forEach(e=>{
+                e.classList.add("hidden")
+                e.textContent="";
+            })
+            eInputs.forEach(i=>{
+                i.classList.remove("border-red-400","focus:ring-red-500")
+            })
+        }
+        productList.addEventListener("click",(e)=>{
+            const deleBtn=e.target.closest(".delete-btn")
+            if(!deleBtn)return;
+            const dId=Number(deleBtn.dataset.id)
+            products=products.filter(p=>p.id!==dId)
+            renderProduct();
+        })
+    </script>
+</body>
+</html>

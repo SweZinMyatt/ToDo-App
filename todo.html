@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+</head>
+<body class="bg-black/50 h-screen">
+    <div class="max-w-2xl mx-auto bg-slate-900 border border-slate-200 shadow-lg rounded-2xl px-5 mb-5">
+        <h1 class="text-center text-2xl font-bold mt-5 text-white">ToDo App</h1>
+        <form id="form" class="p-10 space-y-9 flex flex-col items-center justify-center">
+            <input type="text" id="task" class="error-input w-full p-3 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-600" placeholder="Enter task...">
+            <p id="task-error" class="error-msg hidden text-red-500 text-xl font-bold pl-4"></p>
+            <p id="same-error" class="hidden text-red-500 text-xl font-bold pl-4"></p>
+            <button type="submit" id="addBtn" class="bg-white font-bold text-black rounded-lg px-10 py-3">Add</button>
+        </form>
+    </div>
+    <div id="empty" class="flex items-center justify-center"><h1 class="text-slate-700 font-semibold text-center text-2xl">No Task here...</h1></div>
+    <div id="btnContainer" class="hidden mb-7 flex gap-10 items-center justify-center">
+        <button id="all" class="px-4 py-2 bg-white border border-black rounded-2xl font-bold">All</button>
+        <button id="active" class="px-4 py-2 bg-white border border-black rounded-2xl font-bold">Active</button>
+        <button id="complete" class="px-4 py-2 bg-white border border-black rounded-2xl font-bold">Complete</button>
+    </div>
+    <div id="taskList" class="max-w-2xl mx-auto  bg-slate-900 shadow-lg rounded-2xl px-5 grid grid-cols-1 gap-4"></div>
+    <script>
+        const form=document.getElementById("form")
+        const sameError=document.getElementById("same-error")
+        const input=document.getElementById("task")
+        let tasks=JSON.parse(localStorage.getItem("tasks"))||[];
+        let count=1;
+        let currentStatus="all"
+        form.addEventListener("submit",(e)=>{
+            e.preventDefault();
+            clearErrors();
+            const inputTask=document.getElementById("task")
+            const task=inputTask.value.trim();
+            let valid=true;
+            if(!task){
+                showError("task-error","Task is required!!")
+                valid=false;
+            }
+            else if(tasks.some(t=>t.text.toLowerCase()===task.toLowerCase())){
+                showSameTextError()
+                valid=false;
+            }
+            if(!valid)return;
+            tasks.push({
+                id:count,
+                text:task,
+                complete:false,
+                active:false,
+            })
+            count++;
+
+            form.reset();
+            console.log("Data submitted!!");
+            renderTask();
+            inputTask.focus()
+            const btnContainer=document.getElementById("btnContainer")
+            const empty=document.getElementById("empty")
+            
+            
+        })
+        const taskList=document.getElementById("taskList")
+        function renderTask(){
+            localStorage.setItem("tasks",JSON.stringify(tasks))
+            taskList.innerHTML="";
+            const storageTasks=JSON.parse(localStorage.getItem("tasks")) || [];
+            if(storageTasks.length>0){
+                btnContainer.classList.remove("hidden")
+                empty.classList.add("hidden")
+            }
+            let filterTasks=storageTasks;
+            if(currentStatus==="active"){
+                filterTasks=storageTasks.filter(t=>t.active===true)
+            }
+            else if(currentStatus==="complete"){
+                filterTasks=storageTasks.filter(t=>t.complete===true)
+            }
+            else{
+                filterTasks=storageTasks;
+            }
+            filterTasks.forEach(t=>{
+                const taskCard=document.createElement("div")
+                let cartClass="bg-slate-500 border-slate-400";
+                let textStyle="";
+                if(t.active===true){
+                    cartClass="bg-green-500 text-black";                }
+                else if(t.complete===true){
+                    cartClass="bg-slate-800 border-slate-700 opacity-80";
+                    textStyle="line-through text-black"
+                }else{
+                    cartClass="bg-white border-slate-400"
+                    textStyle="text-black"
+                }
+                taskCard.className=`flex justify-between mt-10 border border-slate-400 shadow-lg rounded-lg p-3 mb-5 ${cartClass}`;
+                taskCard.innerHTML=`
+                <h1 class="text-2xl font-bold ${textStyle}">${t.text}</h1>
+                <div class="flex gap-x-4">
+                    <button data-id=${t.id} class="active-btn text-white text-[26px] pt-2"><img src="icons8-active-30.png" alt="active image" class="h-8"></button>
+                    <button data-id=${t.id} class="complete-btn text-white text-[24px]"><img src="icons8-complete-50.png" alt="complete image" class="h-8"></button>
+                    <button data-id=${t.id} class="delete-btn text-white text-[24px]"><img src="icons8-delete.svg" alt="delete image" class="h-8"></button>
+                </div>
+                `;
+                taskList.appendChild(taskCard)
+            }) 
+        }
+        renderTask();
+
+        function showError(id,msg){
+            const errorid=document.getElementById(id)
+            errorid.textContent=msg;
+            errorid.classList.remove("hidden")
+            const input=errorid.previousElementSibling;
+            input.classList.add("border-red-400","focus:ring-red-500")
+        }
+        function clearErrors(msg){
+            const error=document.querySelector(".error-msg")
+            const eInput=document.querySelector(".error-input")
+            error.classList.add("hidden")
+            sameError.classList.add("hidden")
+            sameError.textContent="";
+            error.textContent="";
+            eInput.classList.remove("border-red-400","focus:ring-red-500")
+        }
+        
+        function showSameTextError(){
+            
+            sameError.textContent="Tasks already exist...";
+            sameError.classList.remove("hidden")
+            task.classList.add("border-red-400","focus:ring-red-500")
+        }
+        taskList.addEventListener("click",(e)=>{
+            const activeBtn=e.target.closest(".active-btn")
+            if(activeBtn){
+                const activeId=Number(activeBtn.dataset.id)
+                console.log(activeId)
+                console.log(tasks)
+                const activeStatus=tasks.find(t=>t.id===activeId)
+                console.log(activeStatus)
+                if(activeStatus){
+                    activeStatus.active=!activeStatus.active;
+                    activeStatus.complete=false;
+                    console.log(activeStatus)
+                    renderTask()
+                }
+            }
+            
+            const completeBtn=e.target.closest(".complete-btn")
+            if(completeBtn){
+                const completeId=Number(completeBtn.dataset.id)
+                const completeStatus=tasks.find(t=>t.id===completeId)
+                if(completeStatus){
+                    completeStatus.complete=!completeStatus.complete;
+                    completeStatus.active=false;
+                    console.log(tasks)
+                    renderTask();
+                }
+            }
+
+            const deleteBtn=e.target.closest(".delete-btn")
+            if(deleteBtn){
+                const deleteId=Number(deleteBtn.dataset.id)
+                tasks=tasks.filter(t=>t.id!==deleteId)
+                renderTask();
+            }
+        })
+        const all=document.getElementById("all")
+        all.addEventListener("click",()=>{
+            currentStatus="all";
+            renderTask();
+        })
+        const active=document.getElementById("active")
+        active.addEventListener("click",()=>{
+           currentStatus="active";
+           renderTask();
+        })
+        const complete=document.getElementById("complete")
+        complete.addEventListener("click",()=>{
+            currentStatus="complete"
+           renderTask()
+        })
+    </script>
+</body>
+</html>
